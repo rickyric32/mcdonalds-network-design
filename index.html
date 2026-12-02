@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>McDonald's China — Supply Chain Network Design</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Browser-based MILP Solver (javascript-lp-solver) -->
+  <script src="https://unpkg.com/javascript-lp-solver@0.4.24/prod/solver.js"></script>
+</head>
+<body>
+  <header>
+    <h1>🍔 McDonald's China: Supply Chain Network Design</h1>
+    <p>Interactive MILP Prototype of Tang et al. (2025) — Franz Edelman Award Solution</p>
+  </header>
+
+  <div class="container">
+    <!-- Left Sidebar: Manager Controls -->
+    <aside class="sidebar">
+      <h2>Managerial Controls</h2>
+
+      <div class="control-group">
+        <label for="demandSlider">
+          Demand Growth Multiplier: <strong id="demandVal">1.0x</strong>
+        </label>
+        <input type="range" id="demandSlider" min="1.0" max="2.5" step="0.1" value="1.0" />
+        <small>1.0x = Baseline (~4k stores) | 2.5x = 2028 Target (10k stores)</small>
+      </div>
+
+      <div class="control-group">
+        <label for="freightSlider">
+          Freight Rate ($/unit/km): <strong id="freightVal">$0.0018</strong>
+        </label>
+        <input type="range" id="freightSlider" min="0.0010" max="0.0035" step="0.0001" value="0.0018" />
+      </div>
+
+      <div class="control-group">
+        <label>Force DC Status (Click to Toggle)</label>
+        <small>Auto = Solver decides | Open = Forced Open | Closed = Forced Closed</small>
+        <div id="dcOverridesList" class="dc-list"></div>
+      </div>
+
+      <button id="resetBtn" class="btn-secondary">Reset All Overrides</button>
+      <hr />
+      <button id="verifyBtn" class="btn-verify">Run 2×3×5 Toy Check (Excel Verification)</button>
+      <div id="verifyResult" class="verify-box hidden"></div>
+    </aside>
+
+    <!-- Main Content: KPIs & Map -->
+    <main class="main-panel">
+      <div id="infeasibleBanner" class="error-banner hidden">
+        ⚠️ Infeasible Network: Total DC or Factory capacity cannot meet current demand! Try opening more DCs or lowering the demand multiplier.
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card highlight">
+          <span class="kpi-title">Optimized MILP Total Cost</span>
+          <span class="kpi-value" id="optCost">$0</span>
+          <span class="kpi-sub" id="savingsBadge">Saving $0 (0%) vs. Nearest-Center</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">"Before" Policy Cost (Nearest-Center)</span>
+          <span class="kpi-value" id="baseCost">$0</span>
+          <span class="kpi-sub">Naive uncapacitated closest-DC rule</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">Active Distribution Centers</span>
+          <span class="kpi-value" id="activeDcs">0 / 20</span>
+          <span class="kpi-sub">Optimal hubs selected by MILP</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">Long-Distance Deliveries (&gt;300 km)</span>
+          <span class="kpi-value" id="lddMetric">0 (0%)</span>
+          <span class="kpi-sub" id="lddCompare">Paper's core service KPI</span>
+        </div>
+      </div>
+
+      <!-- Interactive Map -->
+      <div class="map-wrapper">
+        <div class="map-legend">
+          <span><i class="dot factory"></i> Supplier Factory (5)</span>
+          <span><i class="dot dc-open"></i> Open DC</span>
+          <span><i class="dot dc-closed"></i> Closed Candidate DC</span>
+          <span><i class="line-short"></i> Route ≤ 300 km</span>
+          <span><i class="line-long"></i> Long-Distance Route &gt; 300 km</span>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <!-- Cost Breakdown Table -->
+      <div class="breakdown-card">
+        <h3>Annual Supply Chain Cost Breakdown</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Cost Component</th>
+              <th>Optimized MILP</th>
+              <th>"Before" (Nearest-Center)</th>
+            </tr>
+          </thead>
+          <tbody id="costTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
